@@ -1,0 +1,120 @@
+{
+  "http": {
+    "host": "127.0.0.1",
+    "port": 8080
+  },
+  "fix": {
+    "host": "127.0.0.1",
+    "port": 9876
+  },
+  "poll": {
+    "interval_seconds": 2
+  },
+  "security": {
+    "header": "X-Api-Key",
+    "keys": ["demo-key"]
+  },
+  "throttle": {
+    "limit": 30,
+    "window_seconds": 60
+  },
+  "cache": {
+    "ttl_seconds": 30
+  },
+  "reliable": {
+    "max_retries": 2,
+    "retry_delay_seconds": 0.1
+  },
+  "registry": {
+    "local:greeting": "hello from synapse"
+  },
+  "endpoints": {
+    "echo": {"type": "echo", "name": "echo"},
+    "fault": {"type": "fault", "message": "backend unavailable"},
+    "jms-orders": {"type": "jms", "queue": "orders"},
+    "file-out": {"type": "vfs", "path": "data/vfs/out"},
+    "mail-out": {"type": "mail", "path": "data/mail/outbox"}
+  },
+  "sequences": {
+    "echo-in": [
+      {"type": "log", "message": "echo-in"},
+      {"type": "property", "name": "stage", "value": "mediated"},
+      {"type": "property", "name": "greeting", "value": "registry:local:greeting"},
+      {"type": "header", "name": "X-Synapse", "value": "educational"},
+      {"type": "filter", "property": "stage", "equals": "mediated", "else": "drop"},
+      {
+        "type": "payload",
+        "mode": "json-wrap",
+        "registry_fields": {"greeting": "local:greeting"}
+      }
+    ],
+    "echo-out": [
+      {"type": "log", "message": "echo-out"}
+    ],
+    "file-in": [
+      {"type": "log", "message": "event received"},
+      {"type": "property", "name": "source", "value": "event"}
+    ],
+    "heartbeat": [
+      {"type": "log", "message": "heartbeat"}
+    ],
+    "fault-in": [
+      {"type": "log", "message": "fault-in"}
+    ]
+  },
+  "proxies": [
+    {
+      "name": "echo",
+      "path": "/echo",
+      "transports": ["http"],
+      "in_sequence": "echo-in",
+      "out_sequence": "echo-out",
+      "endpoint": "echo",
+      "secured": true
+    },
+    {
+      "name": "fault",
+      "path": "/fault",
+      "transports": ["http"],
+      "in_sequence": "fault-in",
+      "endpoint": "fault",
+      "secured": true
+    }
+  ],
+  "event_sources": [
+    {
+      "name": "vfs-in",
+      "transport": "vfs",
+      "sequence": "file-in",
+      "endpoint": "jms-orders"
+    },
+    {
+      "name": "mail-in",
+      "transport": "mail",
+      "sequence": "file-in",
+      "endpoint": "mail-out"
+    },
+    {
+      "name": "jms-inbox",
+      "transport": "jms",
+      "queue": "inbox",
+      "sequence": "file-in",
+      "endpoint": "file-out"
+    },
+    {
+      "name": "fix-in",
+      "transport": "fix",
+      "sequence": "file-in",
+      "endpoint": "echo"
+    }
+  ],
+  "tasks": [
+    {
+      "name": "heartbeat",
+      "interval_seconds": 30,
+      "sequence": "heartbeat",
+      "endpoint": "echo",
+      "payload": "{\"ping\": true}"
+    }
+  ]
+}

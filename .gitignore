@@ -1,0 +1,15 @@
+# Python & virtualenv
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets & local runtime data
+.env
+synapse-esb/data/
+mcp-agents/data/
+
+# Editor metadata & archives
+.cursor/
+.claude/
+*.zip
